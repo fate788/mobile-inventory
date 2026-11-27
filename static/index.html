@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#20282b">
+  <title>移动盘点工作台</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon-192.png" type="image/png">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#inventory-main">跳到工作区</a>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="#count">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span><strong>移动盘点</strong><small>仓储作业台</small></span>
+      </a>
+      <nav id="navigation" aria-label="工作区导航"></nav>
+      <div class="rail-foot">
+        <p id="mode"></p>
+        <a href="https://github.com/fate788/mobile-inventory" target="_blank" rel="noopener">GitHub 源码 <span aria-hidden="true">↗</span></a>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <div class="top-path"><span>仓库作业</span><span aria-hidden="true">/</span><b id="breadcrumb">移动盘点</b></div>
+        <div class="top-tools" id="toolbar"></div>
+      </header>
+      <main id="inventory-main" class="main" tabindex="-1" aria-busy="true">
+        <p class="loading" role="status">正在读取盘点任务…</p>
+      </main>
+    </div>
+  </div>
+  <dialog id="work-dialog" aria-labelledby="dialog-title"><div id="form-content"></div></dialog>
+  <div class="notice" id="notice" role="status" hidden></div>
+  <noscript><p class="loading">请启用 JavaScript 以使用移动盘点工作台。</p></noscript>
+</body>
+</html>
