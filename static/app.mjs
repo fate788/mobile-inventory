@@ -145,37 +145,37 @@ function loginView() {
     </form></section>`;
 }
 function homeHero() {
-  if(!demo() || reviewer())return heading("库位盘点","选择库位商品，录入现场亲自清点的数量。");
-  return `<section class="hero"><div class="hero-copy"><div class="hero-kicker">${icon("pin")} A01 包材架 · 演练</div>
-    <h1>离线也能盘点</h1><p>先模拟断网，再给牛皮纸封箱胶带录入 23 卷。恢复连接后可以在同步队列核对记录。</p>
-    <div class="actions">${button("开始离线盘点",'data-try-offline',"primary","box")}${link("查看同步队列","#queue","quiet","")}</div></div>
-    <ol class="operation-map" aria-label="演练顺序"><li><i>01</i><div><strong>现场记数</strong><span>按库位与商品条码录入</span></div></li>
-      <li><i>02</i><div><strong>恢复同步</strong><span>本机待传记录逐条补传</span></div></li>
-      <li><i>03</i><div><strong>主管复核</strong><span>对照两位盘点员和账面数量</span></div></li></ol></section>`;
+  const practice=demo()&&!reviewer();
+  return `<header class="warehouse-hero"><div class="hero-visual" aria-hidden="true"><img src="./hero.webp" alt="" width="1440" height="960" fetchpriority="high"></div>
+    <div class="hero-copy"><h1>库位盘点</h1><p>${reviewer()?"查找库位商品，核对盘点进度和差异。":"按库位确认商品，录入实际清点的数量。"}</p>
+    <div class="actions">${button("查找商品","data-focus-lookup","primary","code")}${practice?button("开始离线盘点","data-try-offline","quiet"):""}</div></div></header>`;
 }
 function metrics() {
   const {items,locations}=state();
   const pending=queue().length;
   const last=reviewer()?[items.filter(item=>item.status==="review").length,"待复核商品"]:
-    [items.filter(item=>countState(item)==="open").length,"待盘点商品"];
+    [items.filter(item=>countState(item)==="open").length,"待盘商品"];
   return `<dl class="panel metric-strip" aria-label="盘点概况">
-    <div class="metric"><dt>盘点库位</dt><dd><strong>${qty(locations.length)}</strong></dd></div>
-    <div class="metric"><dt>${last[1]}</dt><dd><strong>${qty(last[0])}</strong></dd></div>
-    <div class="metric warning"><dt>本机待同步</dt><dd><strong data-pending-count>${qty(pending)}</strong></dd></div></dl>`;
+    <div class="metric">${icon("pin")}<dt>盘点库位</dt><dd><strong>${qty(locations.length)}</strong></dd></div>
+    <div class="metric">${icon(reviewer()?"clipboard":"box")}<dt>${last[1]}</dt><dd><strong>${qty(last[0])}</strong></dd></div>
+    <div class="metric${pending?" warning":""}">${icon("sync")}<dt>待同步</dt><dd><strong data-pending-count>${qty(pending)}</strong></dd></div></dl>`;
 }
 function lookup() {
-  const locations=state().locations;
-  const picks=[["","全部库位"],...locations.map(entry=>[entry.id,entry.name])].map(([key,title])=>
-    `<button class="slot-filter" type="button" data-location="${esc(key)}" aria-pressed="${key===location}">${esc(title)}</button>`
-  ).join("");
-  return `<div class="lookup-body"><label class="lookup">${icon("search")}<span class="sr-only">查找商品</span>
+  const picks=state().locations.map(entry=>{
+    const code=entry.id.toUpperCase();
+    const name=entry.name.startsWith(code+" ")?entry.name.slice(code.length+1):entry.name;
+    return `<button class="slot-filter" type="button" data-location="${esc(entry.id)}" aria-label="${esc(entry.name)}" aria-pressed="${entry.id===location}"><b class="mono">${esc(code)}</b><span>${esc(name)}</span></button>`;
+  }).join("");
+  return `<div class="lookup-body"><label class="lookup">${icon("code")}<span class="sr-only">查找商品</span>
     <input id="lookup" type="search" inputmode="search" autocomplete="off" value="${esc(search)}" placeholder="输入品名、SKU 或条码"></label>
-    <div class="slot-filters" role="group" aria-label="按库位筛选">${picks}</div></div>`;
+    <div class="slot-filters" role="group" aria-label="按库位筛选"><button class="slot-filter all-slots" type="button" data-location="" aria-pressed="${!location}">${icon("pin")}全部库位</button>${picks}</div></div>`;
 }
-function itemMarkup() {
+function matchingItems() {
   const match=search.trim().toLocaleLowerCase();
-  const items=state().items.filter(item=>(!location||item.locationId===location)&&
+  return state().items.filter(item=>(!location||item.locationId===location)&&
     (!match||[item.name,item.sku,item.barcode].some(text=>String(text).toLocaleLowerCase().includes(match))));
+}
+function itemMarkup(items) {
   if(!items.length)return '<p class="state-text">没有匹配的商品。请检查品名、SKU 或条码。</p>';
   return items.map(item=>{
     const status=countState(item);
@@ -190,6 +190,18 @@ function itemMarkup() {
       ${labelState(status)}<span class="row-arrow">${icon("arrow")}</span></button>`;
   }).join("");
 }
+function updateItemList() {
+  const items=matchingItems();
+  main.querySelector("#filter-count").textContent=`${qty(items.length)} 项`;
+  main.querySelector("#item-list").innerHTML=itemMarkup(items);
+}
+function scanGuide() {
+  const message=snapshot.offline?"当前离线，新记录会先保存在这台设备。":
+    "连接中断时照常录入，待发送的记录可在同步队列查看。";
+  return `<aside class="panel scan-guide"><img src="./scan-station.webp" alt="在包装台用手持扫码枪读取纸箱条码" width="720" height="480">
+    <div class="panel-body"><h2>现场扫码</h2><p>点商品输入框后，用扫码枪读取条码，也可以手动输入。唯一匹配时按回车打开盘点。</p>
+    <div class="guide-status">${icon("sync")}<p>${message}</p></div>${link("打开同步队列","#queue","full")}</div></aside>`;
+}
 function support() {
   const pending=queue().length;
   const network=snapshot.offline?"记录会先保存在这台设备。恢复连接后会自动补传。":
@@ -201,10 +213,10 @@ function support() {
     ${panel("独立盘点","",`<div class="panel-body"><p>${blind}</p>${link("查看复核入口","#review","full")}</div>`)}</div>`;
 }
 function renderCounts() {
-  const view=homeHero()+metrics()+`<div class="content-grid"><section class="panel">
-    <header class="panel-head"><div><h2>库位商品</h2><p>可搜索条码，也可使用把条码当作键盘输入的扫码枪。</p></div></header>
-    ${lookup()}<div id="item-list" class="list">${itemMarkup()}</div></section>${support()}</div>`;
-  main.innerHTML=view;
+  const items=matchingItems();
+  main.innerHTML=homeHero()+metrics()+`<div class="content-grid count-grid"><section class="panel task-panel">
+    <header class="panel-head"><h2>库位商品</h2><span class="result-count" id="filter-count" role="status">${qty(items.length)} 项</span></header>
+    ${lookup()}<div id="item-list" class="list">${itemMarkup(items)}</div></section>${scanGuide()}</div>`;
 }
 function renderQueue() {
   const pending=queue();
@@ -228,8 +240,13 @@ function compareValue(value,unit) {
 }
 function compare(item) {
   const counted=item.counts || [];
-  return `<dl class="compare-grid"><div><dt>账面数量</dt><dd>${compareValue(item.expected,item.unit)}</dd></div>
-    ${[0,1].map(i=>`<div><dt>${esc(counted[i]?.actorName || (i===0?"第一位盘点员":"第二位盘点员"))}</dt><dd>${compareValue(counted[i]?.quantity,item.unit)}</dd></div>`).join("")}</dl>`;
+  const originalCounts=["第一位盘点员","第二位盘点员"].map((fallback,index)=>{
+    const value=counted[index]?.quantity;
+    const delta=value!=null&&item.expected!=null?value-item.expected:0;
+    return `<div class="${delta?"has-difference":""}"><dt>${esc(counted[index]?.actorName || fallback)}</dt><dd>${compareValue(value,item.unit)}
+      ${delta?`<span class="difference">${delta>0?"多":"少"} ${qty(Math.abs(delta))} ${esc(item.unit)}</span>`:""}</dd></div>`;
+  });
+  return `<dl class="compare-grid"><div><dt>账面数量</dt><dd>${compareValue(item.expected,item.unit)}</dd></div>${originalCounts.join("")}</dl>`;
 }
 function reviewRows(items,closed=false) {
   if(!items.length)return `<p class="state-text">${closed?"还没有已复核的商品。":"当前没有待复核的盘点差异。"}</p>`;
@@ -322,7 +339,7 @@ function openItem(id) {
       <p class="slot-label">${icon("code")}<span class="mono">${esc(item.barcode)}</span></p>
       ${quantityInput(item.unit)}
       <p class="slot-label">${icon("info")}${snapshot.offline?"离线保存，恢复连接后自动补传。":"只填写现场清点结果。提交后保留原始记录。"}</p>
-      <p class="form-error" role="alert" hidden></p><div class="actions">${closeControl}<button class="btn primary" type="submit">保存盘点记录 ${icon("arrow")}</button></div></form>`);
+      <p class="form-error" role="alert" hidden></p><div class="actions">${closeControl}<button class="btn primary" type="submit">${snapshot.offline?"保存到本机":"保存盘点记录"} ${icon("arrow")}</button></div></form>`);
     return;
   }
   const count=pending||saved;
@@ -472,7 +489,11 @@ function onClick(event) {
   } else if(control.matches("[data-location]")) {
     location=control.dataset.location;
     main.querySelectorAll("[data-location]").forEach(option=>option.setAttribute("aria-pressed",option===control));
-    main.querySelector("#item-list").innerHTML=itemMarkup();
+    updateItemList();
+  } else if(control.matches("[data-focus-lookup]")) {
+    const input=main.querySelector("#lookup");
+    input.focus({preventScroll:true});
+    input.scrollIntoView({block:"nearest"});
   } else if(control.matches("[data-actor]"))void changeActor(control.dataset.actor);
   else if(control.matches("[data-offline],[data-sync],[data-try-offline],[data-logout],[data-refresh],[data-remove-rejected]"))void operate(control);
 }
@@ -481,7 +502,7 @@ document.addEventListener("click",onClick);
 document.addEventListener("input",event=>{
   if(event.target.id!=="lookup")return;
   search=event.target.value;
-  main.querySelector("#item-list").innerHTML=itemMarkup();
+  updateItemList();
 });
 document.addEventListener("keydown",event=>{
   if(event.key!=="Enter"||event.target.id!=="lookup")return;

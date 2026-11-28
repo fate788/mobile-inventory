@@ -4,7 +4,7 @@ import {fileURLToPath} from "node:url";
 
 const output=resolve(process.argv[2] || "dist/index.html");
 const read=file=>readFile(new URL(file,import.meta.url),"utf8");
-const assets=["sw.js","manifest.webmanifest","icon-192.png","icon-512.png"];
+const assets=["sw.js","manifest.webmanifest","icon-192.png","icon-512.png","hero.webp","scan-station.webp"];
 const source=file=>fileURLToPath(new URL("../static/"+file,import.meta.url));
 const asModule=code=>"data:text/javascript;base64,"+Buffer.from(code.replace(/\r\n/gu,"\n"),"utf8").toString("base64");
 function replaceModule(code,path,uri){

@@ -2,13 +2,13 @@
 
 适合仓库按库位盘点。盘点员打开任务，用货号或条码找到商品。断网时，数量先写入手机浏览器的 IndexedDB。重新联网后，每条记录用独立操作编号补传，服务器收到重复操作时返回原回执。两人盲盘后，只要数量不一致或偏离账面，就进入主管复核。
 
-[打开公开演练](https://fate788.github.io/personal-blog/demos/inventory/) · [博客作品页](https://fate788.github.io/personal-blog/#project/inventory)
+[打开公开演练](https://fate788.github.io/personal-blog/demos/inventory/) · [博客作品页](https://fate788.github.io/personal-blog/projects/inventory/index.html)
 
 ![移动盘点工作台实屏](docs/preview.webp)
 
 ## 两分钟演练
 
-1. 在仓员甲的工作台，点「模拟断网」，打开 A01 的「牛皮纸封箱胶带」，记录 23 卷。刷新页面，待同步记录仍在。
+1. 在仓员甲的工作台，点「开始离线盘点」打开 A01 的「牛皮纸封箱胶带」，记录 23 卷。刷新页面，待同步记录仍在。
 2. 点「恢复连接」同步。切到仓员乙，同一货品登记 24 卷。
 3. 切到仓库主管，从差异列表打开这项货品。核对 23、24 和账面 24，填写最终盘点数量和复核理由。结案页可以回看两份原始计数及处理记录。
 
@@ -49,4 +49,4 @@ node server.mjs --team --db data/team.sqlite
 - 服务器在 SQLite 的同一事务中保存盘点记录和操作回执。同一操作 ID 可以重试，更换内容后复用 ID 会被拒绝。客户端仅在收到回执后移出队列。
 - Service Worker 只缓存应用资源。实时数据在应用内按工作区和账号隔离保存，API 请求会重新发给服务器。
 
-工作流参考 Dynamics 365 的按库位循环盘点、移动设备录入和差异复核，以及 Odoo 对账面数量、实盘数量和差异的呈现。[Dynamics 365 循环盘点](https://learn.microsoft.com/en-us/dynamics365/supply-chain/warehousing/cycle-counting) · [Odoo 库存调整](https://www.odoo.com/documentation/master/applications/inventory_and_mrp/inventory/warehouses_storage/inventory_management/count_products.html)
+按库位筛选后，可使用键盘输入模式的扫码枪读取条码，也可手动输入。只有一个匹配项时，按回车可直接打开盘点。仓库和扫码工作台照片为生成的场景素材，随安装包离线可用。工作流参考 Dynamics 365 的按库位循环盘点及 Odoo 的条码盘点。[Dynamics 365 循环盘点](https://learn.microsoft.com/en-us/dynamics365/supply-chain/warehousing/cycle-counting) · [Odoo 条码盘点](https://www.odoo.com/documentation/19.0/applications/inventory_and_mrp/barcode/operations/adjustments.html)

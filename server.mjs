@@ -25,6 +25,8 @@ const files = new Map([
   ["/manifest.webmanifest", ["manifest.webmanifest", "application/manifest+json"]],
   ["/icon-192.png", ["icon-192.png", "image/png"]],
   ["/icon-512.png", ["icon-512.png", "image/png"]],
+  ["/hero.webp", ["hero.webp", "image/webp"]],
+  ["/scan-station.webp", ["scan-station.webp", "image/webp"]],
 ]);
 
 class HTTPError extends Error {
